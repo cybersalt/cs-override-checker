@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 defined('_JEXEC') or die;
 
+use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\InstallerAdapter;
 use Joomla\CMS\Language\Text;
@@ -33,7 +34,7 @@ final class Pkg_CsoverridecheckerInstallerScript
      * Set to true by migrateLegacyData() when we actually copied data from
      * a pkg_cstemplateintegrity install. showPostInstallMessage() reads this
      * to decide whether to render the "rename complete, please uninstall the
-     * old package" card or the plain "installed" card.
+     * old package" message or the plain "installed" one.
      */
     private bool $migrationPerformed = false;
 
@@ -41,7 +42,7 @@ final class Pkg_CsoverridecheckerInstallerScript
     {
         // Joomla also calls postflight() on uninstall. Skip everything but
         // install/update so we don't auto-enable a plugin that's about to
-        // be removed and don't render an "installed, click here" card on
+        // be removed and don't queue an "installed, click here" message on
         // an uninstall.
         if (!\in_array($type, ['install', 'update', 'discover_install'], true)) {
             return true;
@@ -158,9 +159,9 @@ final class Pkg_CsoverridecheckerInstallerScript
     /**
      * Look up the extension_id of the legacy pkg_cstemplateintegrity row.
      * Used in two places: legacyInstallExists() for the gate-check, and
-     * renderMigrationCard() to build a filter URL that targets just the
+     * queueMigrationMessage() to build a filter URL that targets just the
      * legacy package row in the Extensions Manager (filter_search=id:N
-     * — see comment in renderMigrationCard for why the name-based filter
+     * — see comment in queueMigrationMessage for why the name-based filter
      * doesn't work here).
      */
     private function getLegacyPackageExtensionId(): ?int
@@ -307,7 +308,7 @@ final class Pkg_CsoverridecheckerInstallerScript
      *      filter[search]=Template Integrity isolates exactly this row,
      *      and the name is what the user installed in the first place
      *      so they immediately know what they're removing.
-     *   2. Users who skip the migration card and open Manage by hand
+     *   2. Users who skip the migration message and open Manage by hand
      *      see at a glance which row is the one to remove.
      *
      * Idempotent: if the rename has already happened (re-run of the
@@ -450,53 +451,76 @@ final class Pkg_CsoverridecheckerInstallerScript
         }
     }
 
+    /**
+     * Queued messages, not an echoed card: Joomla shows queued messages on
+     * every install path (upload, URL, update, mySites.guru), and an echoed
+     * card was shown twice, once from this script and once from the
+     * component's. The last message says where to go next and how to get
+     * help.
+     */
     private function showPostInstallMessage(string $type): void
     {
-        // Translated language strings are echoed escaped — see the
-        // matching note in com_csoverridechecker/script.php.
-        $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        // Translated text is escaped; the HTML in these messages is only
+        // the links built here.
+        $h   = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $app = Factory::getApplication();
 
-        // Show the migration card whenever a legacy pkg_cstemplateintegrity
+        // Show the migration message whenever a legacy pkg_cstemplateintegrity
         // install is still present on the site, not only on the install run
         // that actually copied the data. Otherwise a user who re-runs the
         // installer (e.g. to test, or to apply a v2.5.x point release)
         // before they've uninstalled the legacy package would see the plain
-        // "updated" card and never get the prompt to clean up the leftover.
+        // "updated" message and never get the prompt to clean up the leftover.
         if ($this->migrationPerformed || $this->legacyInstallExists()) {
             // Make sure the legacy row carries the "(LEGACY — safe to
             // uninstall)" label even on subsequent installs/updates, where
             // migrateLegacyData() short-circuited because the data copy
             // already ran. Idempotent — same UPDATE every time.
             $this->relabelLegacyPackage();
-            $this->renderMigrationCard($h);
-            return;
+            $this->queueMigrationMessage($h);
+        } else {
+            $app->enqueueMessage($h(Text::_(
+                $type === 'update'
+                    ? 'PKG_CSOVERRIDECHECKER_POSTINSTALL_UPDATED'
+                    : 'PKG_CSOVERRIDECHECKER_POSTINSTALL_INSTALLED'
+            )), 'success');
         }
 
-        $messageKey = $type === 'update'
-            ? 'PKG_CSOVERRIDECHECKER_POSTINSTALL_UPDATED'
-            : 'PKG_CSOVERRIDECHECKER_POSTINSTALL_INSTALLED';
-        $url = 'index.php?option=com_csoverridechecker&view=dashboard';
-
-        echo '<div class="card mb-3" style="margin: 20px 0;">'
-            . '<div class="card-body">'
-            . '<h3 class="card-title">' . $h(Text::_('PKG_CSOVERRIDECHECKER')) . '</h3>'
-            . '<p class="card-text">' . $h(Text::_($messageKey)) . '</p>'
-            . '<a href="' . $h($url) . '" class="btn btn-primary text-white">'
-            . '<span class="icon-dashboard" aria-hidden="true"></span> '
-            . $h(Text::_('PKG_CSOVERRIDECHECKER_POSTINSTALL_OPEN'))
-            . '</a>'
-            . '</div></div>';
+        $app->enqueueMessage(Text::sprintf(
+            'PKG_CSOVERRIDECHECKER_POSTINSTALL_NEXT',
+            $h('index.php?option=com_csoverridechecker&view=dashboard'),
+            $h('index.php?option=com_csoverridechecker&view=setupguide'),
+            $h($this->supportUrl())
+        ), 'info');
     }
 
     /**
-     * Rendered instead of the normal "installed!" card when migration ran.
-     * Explains the rename and gives a one-click link to the Extensions
-     * Manager filtered to the old package, so the admin can uninstall it.
+     * Options → Support URL when the site has set one (updates), else
+     * Cybersalt's support form. Read through ComponentHelper rather than
+     * the component's SupportHelper: on a first install the component's
+     * namespace isn't in Joomla's autoloader yet during this request.
      */
-    private function renderMigrationCard(\Closure $h): void
+    private function supportUrl(): string
     {
-        $dashboardUrl = 'index.php?option=com_csoverridechecker&view=dashboard';
+        $default = 'https://www.cybersalt.com/services/support-request-form';
 
+        try {
+            $url = trim((string) ComponentHelper::getParams('com_csoverridechecker')->get('support_url', $default));
+        } catch (\Throwable $e) {
+            return $default;
+        }
+
+        return preg_match('#^https?://#i', $url) ? $url : $default;
+    }
+
+    /**
+     * Queued instead of the normal "installed" message when a legacy
+     * pkg_cstemplateintegrity is on the site. Explains the rename and
+     * links to the Extensions Manager filtered to the old package, so the
+     * admin can uninstall it.
+     */
+    private function queueMigrationMessage(\Closure $h): void
+    {
         // Filter the manage list to a single row: the legacy package.
         //
         // The search clause matches "Template Integrity" — present in the
@@ -518,22 +542,16 @@ final class Pkg_CsoverridecheckerInstallerScript
             . '&filter[search]=Template+Integrity'
             . '&filter[type]=package';
 
-        echo '<div class="card mb-3 border-warning" style="margin: 20px 0;">'
-            . '<div class="card-body">'
-            . '<h3 class="card-title">' . $h(Text::_('PKG_CSOVERRIDECHECKER_POSTINSTALL_MIGRATED_TITLE')) . '</h3>'
-            . '<p class="card-text">' . $h(Text::_('PKG_CSOVERRIDECHECKER_POSTINSTALL_MIGRATED_BODY')) . '</p>'
-            // text-dark forces black on the yellow btn-warning background.
-            // Without it, Joomla's dark-mode admin theme inherits white
-            // text from the surrounding card, producing white-on-yellow
-            // which is unreadable.
-            . '<a href="' . $h($uninstallUrl) . '" class="btn btn-warning text-dark">'
+        Factory::getApplication()->enqueueMessage(
+            '<strong>' . $h(Text::_('PKG_CSOVERRIDECHECKER_POSTINSTALL_MIGRATED_TITLE')) . '</strong><br>'
+            . $h(Text::_('PKG_CSOVERRIDECHECKER_POSTINSTALL_MIGRATED_BODY')) . '<br>'
+            // A solid button (not btn-outline-*) so it reads in Atum's
+            // dark mode too; text-dark keeps black text on the yellow.
+            . '<a href="' . $h($uninstallUrl) . '" class="btn btn-warning text-dark mt-2">'
             . '<span class="icon-remove" aria-hidden="true"></span> '
             . $h(Text::_('PKG_CSOVERRIDECHECKER_POSTINSTALL_MIGRATED_UNINSTALL'))
-            . '</a> '
-            . '<a href="' . $h($dashboardUrl) . '" class="btn btn-primary text-white">'
-            . '<span class="icon-dashboard" aria-hidden="true"></span> '
-            . $h(Text::_('PKG_CSOVERRIDECHECKER_POSTINSTALL_OPEN'))
-            . '</a>'
-            . '</div></div>';
+            . '</a>',
+            'warning'
+        );
     }
 }

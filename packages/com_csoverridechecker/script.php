@@ -46,10 +46,10 @@ final class Com_CsoverridecheckerInstallerScript
 
     public function postflight(string $type, InstallerAdapter $adapter): bool
     {
-        // Joomla also calls postflight() on uninstall. Without this guard
-        // the admin gets the "installed, click to open dashboard" card
-        // right after hitting Uninstall — at best confusing, at worst
-        // linking to a route that no longer exists.
+        // Joomla also calls postflight() on uninstall; only install and
+        // update need the schema step. The "installed, here's what to do
+        // next" messages come from the package script, so a package
+        // install shows them once instead of once per extension.
         if (!\in_array($type, ['install', 'update', 'discover_install'], true)) {
             return true;
         }
@@ -64,11 +64,6 @@ final class Com_CsoverridecheckerInstallerScript
             Log::add('csoverridechecker schema upgrade failed: ' . $e->getMessage(), Log::WARNING, 'jerror');
         }
 
-        try {
-            $this->showPostInstallMessage($type);
-        } catch (\Throwable $e) {
-            // Never block install on a postflight UI failure.
-        }
         return true;
     }
 
@@ -100,30 +95,5 @@ final class Com_CsoverridecheckerInstallerScript
     public function uninstall(InstallerAdapter $adapter): bool
     {
         return true;
-    }
-
-    protected function showPostInstallMessage(string $type): void
-    {
-        $messageKey = $type === 'update'
-            ? 'COM_CSOVERRIDECHECKER_POSTINSTALL_UPDATED'
-            : 'COM_CSOVERRIDECHECKER_POSTINSTALL_INSTALLED';
-        $url = 'index.php?option=com_csoverridechecker&view=dashboard';
-
-        // Translated language strings are echoed escaped — the
-        // post-install message is rendered into Joomla's installer
-        // output frame, and even strings we control today shouldn't
-        // be templated as raw HTML, since a future translation file
-        // could carry markup that breaks the layout.
-        $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-
-        echo '<div class="card mb-3" style="margin: 20px 0;">'
-            . '<div class="card-body">'
-            . '<h3 class="card-title">' . $h(Text::_('COM_CSOVERRIDECHECKER')) . '</h3>'
-            . '<p class="card-text">' . $h(Text::_($messageKey)) . '</p>'
-            . '<a href="' . $h($url) . '" class="btn btn-primary text-white">'
-            . '<span class="icon-dashboard" aria-hidden="true"></span> '
-            . $h(Text::_('COM_CSOVERRIDECHECKER_POSTINSTALL_OPEN'))
-            . '</a>'
-            . '</div></div>';
     }
 }
