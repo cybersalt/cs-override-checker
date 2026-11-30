@@ -28,6 +28,8 @@ final class SessionsHelper
     public const SOURCE_CLAUDE_CODE = 'claude_code';
     public const SOURCE_AUTO        = 'auto';
 
+    public const LIMIT_OPTIONS = [20, 50, 100, 200, 500];
+
     /**
      * @param  array<int, array{role: string, content: mixed}>|null  $messages
      *
@@ -78,8 +80,20 @@ final class SessionsHelper
      */
     public static function listRecent(int $limit = 50, string $order = 'created_at', string $dir = 'DESC'): array
     {
+        return self::listFiltered([], $order, $dir, $limit);
+    }
+
+    /**
+     * Sessions list with the admin filter bar applied. Every key is
+     * optional; an empty value means "no filter on that column".
+     *
+     * @param array{search?: string, name?: string, source?: string, summary?: string, created_from?: string, created_to?: string} $filter
+     * @return list<\stdClass>
+     */
+    public static function listFiltered(array $filter, string $order = 'created_at', string $dir = 'DESC', int $limit = 200): array
+    {
         $db    = Factory::getContainer()->get(DatabaseInterface::class);
-        $limit = max(1, min(200, $limit));
+        $limit = max(1, min(500, $limit));
 
         // Whitelist sortable columns so the user-supplied order param
         // can't be smuggled through quoteName as something unexpected.
@@ -93,11 +107,69 @@ final class SessionsHelper
         $query = $db->getQuery(true)
             ->select($db->quoteName(['id', 'name', 'summary', 'source', 'state', 'created_by', 'created_at']))
             ->from($db->quoteName('#__csoverridechecker_sessions'))
-            ->order($db->quoteName($order) . ' ' . $dir);
+            ->order($db->quoteName($order) . ' ' . $dir)
+            ->order($db->quoteName('id') . ' ' . $dir);
+
+        $search = trim((string) ($filter['search'] ?? ''));
+        if ($search !== '') {
+            $like = ListFilterHelper::likeContains($search);
+            $query->where(
+                '(' . $db->quoteName('name') . ' LIKE :search1'
+                . ' OR ' . $db->quoteName('summary') . ' LIKE :search2)'
+            );
+            $query->bind(':search1', $like);
+            $query->bind(':search2', $like);
+        }
+
+        foreach (['name', 'summary'] as $column) {
+            $value = trim((string) ($filter[$column] ?? ''));
+            if ($value !== '') {
+                $like = ListFilterHelper::likeContains($value);
+                $query->where($db->quoteName($column) . ' LIKE :f_' . $column);
+                $query->bind(':f_' . $column, $like);
+            }
+        }
+
+        $source = trim((string) ($filter['source'] ?? ''));
+        if ($source !== '') {
+            $query->where($db->quoteName('source') . ' = :source');
+            $query->bind(':source', $source);
+        }
+
+        $from = ListFilterHelper::fromUtc((string) ($filter['created_from'] ?? ''));
+        if ($from !== null) {
+            $query->where($db->quoteName('created_at') . ' >= :created_from');
+            $query->bind(':created_from', $from);
+        }
+
+        $to = ListFilterHelper::toUtc((string) ($filter['created_to'] ?? ''));
+        if ($to !== null) {
+            $query->where($db->quoteName('created_at') . ' <= :created_to');
+            $query->bind(':created_to', $to);
+        }
 
         $db->setQuery($query, 0, $limit);
 
         return $db->loadObjectList() ?: [];
+    }
+
+    /**
+     * Source values present in the table, for the Source filter dropdown.
+     *
+     * @return list<string>
+     */
+    public static function distinctSources(): array
+    {
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+
+        $query = $db->getQuery(true)
+            ->select('DISTINCT ' . $db->quoteName('source'))
+            ->from($db->quoteName('#__csoverridechecker_sessions'))
+            ->order($db->quoteName('source') . ' ASC');
+
+        $rows = $db->setQuery($query)->loadColumn() ?: [];
+
+        return array_values(array_filter(array_map('strval', $rows), static fn ($v) => $v !== ''));
     }
 
     public static function find(int $id): ?\stdClass

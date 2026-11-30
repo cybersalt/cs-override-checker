@@ -15,6 +15,7 @@ defined('_JEXEC') or die;
 echo \Cybersalt\Component\Csoverridechecker\Administrator\Helper\DisclaimerHelper::renderModalIfNeeded();
 
 use Cybersalt\Component\Csoverridechecker\Administrator\Helper\BackupDescriber;
+use Cybersalt\Component\Csoverridechecker\Administrator\Helper\FilterBarHelper;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Router\Route;
@@ -39,9 +40,7 @@ $sortLink = static function (string $column, string $label) use ($filter, $baseV
         $baseView
         . '&sort=' . urlencode($column)
         . '&dir=' . urlencode($nextDir)
-        . '&search=' . urlencode($filter['search'])
-        . '&session_id=' . urlencode($filter['session_id'])
-        . '&limit=' . (int) $filter['limit'],
+        . FilterBarHelper::query($filter, ['sort', 'dir']),
         false
     );
     return '<a class="' . $cls . '" href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '">'
@@ -122,6 +121,12 @@ $restoreAction = Route::_($baseView, false);
                         <?php endforeach; ?>
                     </select>
                 </div>
+                <?php echo FilterBarHelper::dateRange('csti-backups-filter-form', 'saved_from', $filter['saved_from'], 'saved_to', $filter['saved_to'], 'COM_CSOVERRIDECHECKER_BACKUPS_COL_TIME'); ?>
+                <?php echo FilterBarHelper::text('csti-backups-filter-form', 'file', $filter['file'], 'COM_CSOVERRIDECHECKER_FILTER_FILE_HINT', 240); ?>
+                <?php echo FilterBarHelper::number('csti-backups-filter-form', 'size_min', $filter['size_min'], 'COM_CSOVERRIDECHECKER_FILTER_SIZE_MIN'); ?>
+                <?php echo FilterBarHelper::number('csti-backups-filter-form', 'size_max', $filter['size_max'], 'COM_CSOVERRIDECHECKER_FILTER_SIZE_MAX'); ?>
+                <?php echo FilterBarHelper::text('csti-backups-filter-form', 'hash', $filter['hash'], 'COM_CSOVERRIDECHECKER_FILTER_HASH_HINT', 180); ?>
+                <?php echo FilterBarHelper::apply('csti-backups-filter-form'); ?>
             </div>
         </div>
     </div>
@@ -138,7 +143,9 @@ $restoreAction = Route::_($baseView, false);
         <table class="table">
             <thead>
                 <tr>
-                    <th class="w-1"><input type="checkbox" name="checkall-toggle" value="" onclick="Joomla.checkAll(this)"></th>
+                    <th class="w-1"><input type="checkbox" name="checkall-toggle" value=""
+                            aria-label="<?php echo $this->escape(Text::_('JGLOBAL_CHECK_ALL')); ?>"
+                            onclick="Joomla.checkAll(this)"></th>
                     <th><?php echo $sortLink('saved', Text::_('COM_CSOVERRIDECHECKER_BACKUPS_COL_TIME')); ?></th>
                     <th><?php echo $sortLink('file', Text::_('COM_CSOVERRIDECHECKER_BACKUPS_COL_FILE')); ?></th>
                     <th><?php echo $sortLink('size', Text::_('COM_CSOVERRIDECHECKER_BACKUPS_COL_SIZE')); ?></th>
@@ -153,8 +160,10 @@ $restoreAction = Route::_($baseView, false);
                     $viewUrl     = Route::_('index.php?option=com_csoverridechecker&view=backup&id=' . (int) $row->id, false);
                     $downloadUrl = Route::_('index.php?option=com_csoverridechecker&task=backups.download&id=' . (int) $row->id . '&' . Session::getFormToken() . '=1', false);
                     ?>
-                    <tr>
-                        <td><input type="checkbox" id="cb<?php echo $i; ?>" name="cid[]" value="<?php echo (int) $row->id; ?>" onclick="Joomla.isChecked(this.checked);"></td>
+                    <tr class="row<?php echo $i % 2; ?>">
+                        <td><input type="checkbox" id="cb<?php echo $i; ?>" name="cid[]" value="<?php echo (int) $row->id; ?>"
+                                aria-label="<?php echo $this->escape(Text::sprintf('JGRID_CHECKBOX_ROW_N', $i + 1)); ?>"
+                                onclick="Joomla.isChecked(this.checked);"></td>
                         <td class="csti-when-cell">
                             <small class="d-block"><?php echo HTMLHelper::_('date', $row->created_at, 'Y-m-d'); ?></small>
                             <small class="text-body-secondary"><?php echo HTMLHelper::_('date', $row->created_at, 'H:i:s'); ?></small>

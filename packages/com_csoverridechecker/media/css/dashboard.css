@@ -466,3 +466,40 @@
 .csti-secret-countdown.is-visible {
     opacity: 1;
 }
+
+/*
+ * Action log stats bar. Each card is a filter link, so it lifts on hover
+ * to read as clickable (Cybersalt "hotlinked stats" rule).
+ */
+.csti-stat-card {
+    color: var(--bs-body-color);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.csti-stat-card:hover,
+.csti-stat-card:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.15);
+}
+
+/*
+ * Expanded Action log details. A border instead of a background so it
+ * follows Atum's light and dark themes; long JSON wraps instead of
+ * forcing the table wider than a phone.
+ */
+.csti-log-details summary {
+    cursor: pointer;
+}
+.csti-log-pre {
+    max-height: 320px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/*
+ * Filter-bar date inputs: keep the "Created from" label and the date on
+ * one line, and let the pair wrap as a unit on phones.
+ */
+.js-stools-field-filter .input-group-text {
+    white-space: nowrap;
+}

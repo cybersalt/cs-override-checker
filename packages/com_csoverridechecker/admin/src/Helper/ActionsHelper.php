@@ -33,6 +33,8 @@ final class ActionsHelper
 
     public const LIMIT_OPTIONS = [20, 50, 100, 200, 500];
 
+    public const EXPORT_MAX = 10000;
+
     /**
      * @return list<\stdClass>
      */
@@ -42,7 +44,7 @@ final class ActionsHelper
     }
 
     /**
-     * @param array{search?: string, action_type?: string, session_id?: int|string} $filter
+     * @param array{search?: string, action_type?: string, session_id?: int|string, details?: string, since?: string, time_from?: string, time_to?: string} $filter
      * @return list<\stdClass>
      */
     public static function listFiltered(array $filter, string $sort = 'time', string $dir = 'desc', int $limit = 100): array
@@ -136,7 +138,113 @@ final class ActionsHelper
     }
 
     /**
-     * @param array{search?: string, action_type?: string, session_id?: int|string} $filter
+     * Every row matching the filter, for the Dump and CSV exports. Capped
+     * at EXPORT_MAX rows so a huge log can't exhaust memory; the cap is
+     * far above what the list view shows.
+     *
+     * @param array{search?: string, action_type?: string, session_id?: int|string, details?: string, since?: string, time_from?: string, time_to?: string} $filter
+     * @return list<\stdClass>
+     */
+    public static function listForExport(array $filter, string $sort = 'time', string $dir = 'desc'): array
+    {
+        $db    = Factory::getContainer()->get(DatabaseInterface::class);
+        $query = self::buildBaseQuery($db, $filter);
+
+        $column    = self::SORT_COLUMNS[$sort] ?? 'created_at';
+        $direction = strtolower($dir) === 'asc' ? 'ASC' : 'DESC';
+        $query->order($db->quoteName($column) . ' ' . $direction);
+        $query->order($db->quoteName('id') . ' ' . $direction);
+
+        $db->setQuery($query, 0, self::EXPORT_MAX);
+
+        return $db->loadObjectList() ?: [];
+    }
+
+    /**
+     * Counts for the stats bar above the Action log. Each count matches a
+     * filter link, so a card opens the rows it counts.
+     *
+     * @return array{total: int, last24h: int, by_action: array<string, int>}
+     */
+    public static function stats(): array
+    {
+        $db    = Factory::getContainer()->get(DatabaseInterface::class);
+        $table = $db->quoteName('#__csoverridechecker_actions');
+
+        $total = (int) $db->setQuery(
+            $db->getQuery(true)->select('COUNT(*)')->from($table)
+        )->loadResult();
+
+        $cutoff  = ListFilterHelper::sinceUtc('24h');
+        $last24h = (int) $db->setQuery(
+            $db->getQuery(true)
+                ->select('COUNT(*)')
+                ->from($table)
+                ->where($db->quoteName('created_at') . ' >= :cutoff')
+                ->bind(':cutoff', $cutoff)
+        )->loadResult();
+
+        $rows = $db->setQuery(
+            $db->getQuery(true)
+                ->select([$db->quoteName('action'), 'COUNT(*) AS ' . $db->quoteName('n')])
+                ->from($table)
+                ->group($db->quoteName('action'))
+        )->loadObjectList() ?: [];
+
+        $byAction = [];
+        foreach ($rows as $row) {
+            $byAction[(string) $row->action] = (int) $row->n;
+        }
+
+        return ['total' => $total, 'last24h' => $last24h, 'by_action' => $byAction];
+    }
+
+    /**
+     * Delete the given rows, then record that it happened, so a trimmed
+     * log still shows who trimmed it.
+     *
+     * @param list<int> $ids
+     */
+    public static function deleteRows(array $ids): int
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn ($i) => $i > 0)));
+        if ($ids === []) {
+            return 0;
+        }
+
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $db->setQuery(
+            $db->getQuery(true)
+                ->delete($db->quoteName('#__csoverridechecker_actions'))
+                ->whereIn($db->quoteName('id'), $ids)
+        )->execute();
+
+        $deleted = (int) $db->getAffectedRows();
+
+        ActionLogHelper::log(ActionLogHelper::ACTION_LOG_ROWS_DELETED, ['count' => $deleted, 'ids' => $ids]);
+
+        return $deleted;
+    }
+
+    /**
+     * Empty the log, then write one row saying so (with the count and the
+     * user), so a cleared log never looks like a log nothing happened in.
+     */
+    public static function clearAll(): int
+    {
+        $db    = Factory::getContainer()->get(DatabaseInterface::class);
+        $table = $db->quoteName('#__csoverridechecker_actions');
+
+        $count = (int) $db->setQuery($db->getQuery(true)->select('COUNT(*)')->from($table))->loadResult();
+        $db->setQuery($db->getQuery(true)->delete($table))->execute();
+
+        ActionLogHelper::log(ActionLogHelper::ACTION_LOG_CLEARED, ['count' => $count]);
+
+        return $count;
+    }
+
+    /**
+     * @param array{search?: string, action_type?: string, session_id?: int|string, details?: string, since?: string, time_from?: string, time_to?: string} $filter
      */
     private static function buildBaseQuery(DatabaseInterface $db, array $filter)
     {
@@ -146,13 +254,38 @@ final class ActionsHelper
 
         $search = trim((string) ($filter['search'] ?? ''));
         if ($search !== '') {
-            $like = '%' . $search . '%';
+            $like = ListFilterHelper::likeContains($search);
             $query->where(
                 '(' . $db->quoteName('action')  . ' LIKE :search1'
                 . ' OR ' . $db->quoteName('details') . ' LIKE :search2)'
             );
             $query->bind(':search1', $like);
             $query->bind(':search2', $like);
+        }
+
+        $details = trim((string) ($filter['details'] ?? ''));
+        if ($details !== '') {
+            $detailsLike = ListFilterHelper::likeContains($details);
+            $query->where($db->quoteName('details') . ' LIKE :details');
+            $query->bind(':details', $detailsLike);
+        }
+
+        $since = ListFilterHelper::sinceUtc((string) ($filter['since'] ?? ''));
+        if ($since !== null) {
+            $query->where($db->quoteName('created_at') . ' >= :since');
+            $query->bind(':since', $since);
+        }
+
+        $from = ListFilterHelper::fromUtc((string) ($filter['time_from'] ?? ''));
+        if ($from !== null) {
+            $query->where($db->quoteName('created_at') . ' >= :time_from');
+            $query->bind(':time_from', $from);
+        }
+
+        $to = ListFilterHelper::toUtc((string) ($filter['time_to'] ?? ''));
+        if ($to !== null) {
+            $query->where($db->quoteName('created_at') . ' <= :time_to');
+            $query->bind(':time_to', $to);
         }
 
         $actionType = trim((string) ($filter['action_type'] ?? ''));

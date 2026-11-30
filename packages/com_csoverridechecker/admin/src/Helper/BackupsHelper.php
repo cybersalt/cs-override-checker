@@ -239,7 +239,7 @@ final class BackupsHelper
     }
 
     /**
-     * @param array{search?: string, session_id?: int|string} $filter
+     * @param array{search?: string, session_id?: int|string, file?: string, hash?: string, size_min?: string, size_max?: string, saved_from?: string, saved_to?: string} $filter
      * @return list<\stdClass>
      */
     public static function listFiltered(array $filter, string $sort = 'saved', string $dir = 'desc', int $limit = 100): array
@@ -306,7 +306,7 @@ final class BackupsHelper
     }
 
     /**
-     * @param array{search?: string, session_id?: int|string} $filter
+     * @param array{search?: string, session_id?: int|string, file?: string, hash?: string, size_min?: string, size_max?: string, saved_from?: string, saved_to?: string} $filter
      */
     private static function buildBaseQuery(DatabaseInterface $db, array $filter)
     {
@@ -316,9 +316,55 @@ final class BackupsHelper
 
         $search = trim((string) ($filter['search'] ?? ''));
         if ($search !== '') {
-            $like = '%' . $search . '%';
-            $query->where($db->quoteName('file_path') . ' LIKE :search');
-            $query->bind(':search', $like);
+            $like = ListFilterHelper::likeContains($search);
+            $query->where(
+                '(' . $db->quoteName('file_path') . ' LIKE :search1'
+                . ' OR ' . $db->quoteName('file_hash') . ' LIKE :search2)'
+            );
+            $query->bind(':search1', $like);
+            $query->bind(':search2', $like);
+        }
+
+        $file = trim((string) ($filter['file'] ?? ''));
+        if ($file !== '') {
+            $fileLike = ListFilterHelper::likeContains($file);
+            $query->where($db->quoteName('file_path') . ' LIKE :file');
+            $query->bind(':file', $fileLike);
+        }
+
+        // The list shows the first 12 characters of the SHA-256, so the
+        // Hash filter matches from the start: paste what you see.
+        $hash = strtolower(trim((string) ($filter['hash'] ?? '')));
+        if ($hash !== '' && preg_match('/^[0-9a-f]{1,64}$/', $hash)) {
+            $hashLike = $hash . '%';
+            $query->where($db->quoteName('file_hash') . ' LIKE :hash');
+            $query->bind(':hash', $hashLike);
+        }
+
+        $sizeMin = ListFilterHelper::cleanNumber((string) ($filter['size_min'] ?? ''));
+        if ($sizeMin !== '') {
+            $min = (int) $sizeMin;
+            $query->where($db->quoteName('file_size') . ' >= :size_min');
+            $query->bind(':size_min', $min, ParameterType::INTEGER);
+        }
+
+        $sizeMax = ListFilterHelper::cleanNumber((string) ($filter['size_max'] ?? ''));
+        if ($sizeMax !== '') {
+            $max = (int) $sizeMax;
+            $query->where($db->quoteName('file_size') . ' <= :size_max');
+            $query->bind(':size_max', $max, ParameterType::INTEGER);
+        }
+
+        $from = ListFilterHelper::fromUtc((string) ($filter['saved_from'] ?? ''));
+        if ($from !== null) {
+            $query->where($db->quoteName('created_at') . ' >= :saved_from');
+            $query->bind(':saved_from', $from);
+        }
+
+        $to = ListFilterHelper::toUtc((string) ($filter['saved_to'] ?? ''));
+        if ($to !== null) {
+            $query->where($db->quoteName('created_at') . ' <= :saved_to');
+            $query->bind(':saved_to', $to);
         }
 
         $sessionFilter = (string) ($filter['session_id'] ?? '');

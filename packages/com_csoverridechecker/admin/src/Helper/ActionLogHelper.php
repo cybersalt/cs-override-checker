@@ -43,6 +43,8 @@ final class ActionLogHelper
     public const ACTION_OVERRIDE_DISMISSED = 'override_dismissed';
     public const ACTION_DISCLAIMER_ACKNOWLEDGED = 'disclaimer_acknowledged';
     public const ACTION_AUTO_SCAN_RUN    = 'auto_scan_run';
+    public const ACTION_LOG_ROWS_DELETED = 'log_rows_deleted';
+    public const ACTION_LOG_CLEARED      = 'log_cleared';
 
     /**
      * @param  array<string,mixed>  $details  arbitrary metadata; JSON-encoded into the row
