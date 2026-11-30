@@ -45,7 +45,7 @@ Supporting docs:
 
 ## Auth gotcha (learned the hard way, 2026-04-24)
 
-Joomla's Web Services API token auth does **not** accept `Authorization: Bearer <token>`. Use:
+`Authorization: Bearer <token>` returned 401 in testing. Joomla's token plugin does accept Bearer (`plugins/api-authentication/token/src/Extension/Token.php`, checked on Joomla 6.1.4, 2026-11-30); the server dropped the `Authorization` header before PHP saw it, which many Apache / PHP-FPM setups do. Use:
 
 ```
 X-Joomla-Token: <token>

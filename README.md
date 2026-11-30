@@ -54,7 +54,7 @@ Shipped together as `pkg_csoverridechecker`.
 
 ### API endpoints
 
-Auth on every request: `X-Joomla-Token: <token>` + `Accept: application/vnd.api+json`. (NOT `Authorization: Bearer` — Joomla rejects that.)
+Auth on every request: `X-Joomla-Token: <token>` + `Accept: application/vnd.api+json`. Joomla's token plugin also accepts `Authorization: Bearer <token>`, but many Apache / PHP-FPM servers drop the `Authorization` header before PHP sees it, so the request arrives with no token and gets *401*. `X-Joomla-Token` always gets through, so use that.
 
 **Read:**
 - `GET /v1/csoverridechecker/overrides` — list flagged overrides
