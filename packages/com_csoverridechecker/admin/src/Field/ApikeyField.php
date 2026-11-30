@@ -159,7 +159,7 @@ class ApikeyField extends TextField
             $hiddenStyle = $hasValue ? ' style="display: none;"' : '';
             $helpButton = '<a href="' . $helpUrl . '" id="' . $helpBtnId . '"'
                 . ' target="_blank" rel="noopener"'
-                . ' class="btn btn-outline-secondary csti-apikey-helplink"'
+                . ' class="btn btn-secondary csti-apikey-helplink"'
                 . $hiddenStyle . '>'
                 . $helpLabel
                 . '</a>';
@@ -391,13 +391,13 @@ FJS;
         $wrapped = '<div class="input-group">'
             . $textInput
             . '<button type="button" id="' . $btnId . '"'
-            . ' class="btn btn-outline-secondary csti-apikey-toggle"'
+            . ' class="btn btn-secondary csti-apikey-toggle"'
             . ' aria-controls="' . $inputId . '">'
             . '<span class="icon-eye" aria-hidden="true"></span>'
             . '<span class="csti-apikey-toggle-label">' . $reveal . '</span>'
             . '</button>'
             . '<button type="button" id="' . $clearId . '"'
-            . ' class="btn btn-outline-secondary csti-apikey-clear"'
+            . ' class="btn btn-secondary csti-apikey-clear"'
             . ' aria-controls="' . $inputId . '"'
             . ' title="' . $clearTitle . '">'
             . '<span class="icon-cancel" aria-hidden="true"></span>'

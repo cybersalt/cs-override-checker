@@ -106,7 +106,7 @@ $csocWrapSecret = function (string $prompt) use ($that): string {
         Action shortcuts row — the two "what do you want to do today"
         method buttons. Method 1 (claude.ai / Code copy-paste) is left,
         works without an API key. Method 2 (server-side automated scan)
-        is right; it renders as an outlined-secondary button when no
+        is right; it renders as a solid grey button when no
         Anthropic API key is saved (anchor-link still works and drops
         the user on the Method 2 card, which explains the missing key).
     -->
@@ -123,7 +123,7 @@ $csocWrapSecret = function (string $prompt) use ($that): string {
                 <?php echo Text::_('COM_CSOVERRIDECHECKER_DASHBOARD_ACTION_AUTOSCAN'); ?>
             </a>
         <?php else : ?>
-            <a href="#csti-autoscan-card" class="btn btn-outline-secondary btn-lg"
+            <a href="#csti-autoscan-card" class="btn btn-secondary btn-lg"
                title="<?php echo $this->escape(Text::_('COM_CSOVERRIDECHECKER_DASHBOARD_ACTION_AUTOSCAN_TOOLTIP_NOKEY')); ?>">
                 <span class="icon-rocket" aria-hidden="true"></span>
                 <?php echo Text::_('COM_CSOVERRIDECHECKER_DASHBOARD_ACTION_AUTOSCAN'); ?>
