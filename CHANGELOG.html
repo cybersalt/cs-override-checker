@@ -2,6 +2,16 @@
     <h1>📋 Cybersalt Override Checker — Changelog</h1>
 
     <h2>
+        <span class="version-badge">Unreleased</span>
+    </h2>
+
+    <h3><span class="section-icon">📦</span>Build</h3>
+    <ul>
+        <li><strong>Checks on every push.</strong> A GitHub Actions workflow (from Joomla-Brain's CI template) lints every PHP file on PHP 8.1, 8.3 and 8.4 and every JavaScript file, and runs <code>tests/check.php</code>: every manifest, XML and JSON file parses, every file a manifest lists is in git with the right case, no byte order marks, and every translation has every English string with the same placeholders.</li>
+        <li><strong>Joomla-Brain submodule updated</strong> to the current version (it was 88 commits behind).</li>
+    </ul>
+
+    <h2>
         <span class="version-badge">v2.6.1</span>
         <span class="date">2026-11-05</span>
     </h2>

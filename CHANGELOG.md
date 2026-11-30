@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### 📦 Build
+
+- **Checks on every push.** A GitHub Actions workflow (from Joomla-Brain's CI template) lints every PHP file on PHP 8.1, 8.3 and 8.4 and every JavaScript file, and runs `tests/check.php`: every manifest, XML and JSON file parses, every file a manifest lists is in git with the right case, no byte order marks, and every translation has every English string with the same placeholders.
+- **Joomla-Brain submodule updated** to the current version (it was 88 commits behind).
+
 ## [2.6.1] — 2026-11-05
 
 Language-string fix release, plus a check that tells you when an update didn't install completely, and the fix that makes 2.6.0's OpenAI and Gemini scans actually run. Thanks to **Scott Forsgren** ([betterhealthguy.com](https://betterhealthguy.com)) for reporting that some strings weren't showing properly. No schema change; safe in-place upgrade from 2.6.0.
