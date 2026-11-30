@@ -14,6 +14,7 @@ defined('_JEXEC') or die;
 
 use Cybersalt\Component\Csoverridechecker\Administrator\Helper\BackupsHelper;
 use Cybersalt\Component\Csoverridechecker\Administrator\Helper\PermissionHelper;
+use Cybersalt\Component\Csoverridechecker\Administrator\Helper\SupportHelper;
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
@@ -64,7 +65,7 @@ final class BackupsController extends BaseController
             $app->enqueueMessage($msg, 'success');
         } catch (Throwable $e) {
             $app->enqueueMessage(
-                Text::sprintf('COM_CSOVERRIDECHECKER_BACKUPS_RESTORE_ERROR', $e->getMessage()),
+                SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_BACKUPS_RESTORE_ERROR', $e->getMessage())),
                 'error'
             );
         }

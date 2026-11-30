@@ -15,6 +15,7 @@ defined('_JEXEC') or die;
 use Cybersalt\Component\Csoverridechecker\Administrator\Helper\ConversationRunner;
 use Cybersalt\Component\Csoverridechecker\Administrator\Helper\PermissionHelper;
 use Cybersalt\Component\Csoverridechecker\Administrator\Helper\SessionsHelper;
+use Cybersalt\Component\Csoverridechecker\Administrator\Helper\SupportHelper;
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Language\Text;
@@ -159,7 +160,7 @@ final class SessionController extends BaseController
             $this->setRedirect($back);
         } catch (Throwable $e) {
             $app->enqueueMessage(
-                Text::sprintf('COM_CSOVERRIDECHECKER_SESSION_CHAT_ERROR', $e->getMessage()),
+                SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_SESSION_CHAT_ERROR', $e->getMessage())),
                 'error'
             );
             $this->setRedirect($back);

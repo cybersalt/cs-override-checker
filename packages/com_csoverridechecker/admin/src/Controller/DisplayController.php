@@ -20,6 +20,7 @@ use Cybersalt\Component\Csoverridechecker\Administrator\Helper\PermissionHelper;
 use Cybersalt\Component\Csoverridechecker\Administrator\Helper\RescanHelper;
 use Cybersalt\Component\Csoverridechecker\Administrator\Helper\ScanRunnerHelper;
 use Cybersalt\Component\Csoverridechecker\Administrator\Helper\SessionsHelper;
+use Cybersalt\Component\Csoverridechecker\Administrator\Helper\SupportHelper;
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Cache\CacheControllerFactoryInterface;
 use Joomla\CMS\Component\ComponentHelper;
@@ -109,7 +110,7 @@ final class DisplayController extends BaseController
             );
         } catch (Throwable $e) {
             $app->enqueueMessage(
-                Text::sprintf('COM_CSOVERRIDECHECKER_RESCAN_ERROR', $e->getMessage()),
+                SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_RESCAN_ERROR', $e->getMessage())),
                 'error'
             );
         }
@@ -260,7 +261,7 @@ final class DisplayController extends BaseController
             $this->setRedirect(Route::_('index.php?option=com_csoverridechecker&view=session&id=' . (int) $id . '&from=dashboard', false));
         } catch (Throwable $e) {
             $app->enqueueMessage(
-                Text::sprintf('COM_CSOVERRIDECHECKER_RUN_SCAN_ERROR', $e->getMessage()),
+                SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_RUN_SCAN_ERROR', $e->getMessage())),
                 'error'
             );
             $this->setRedirect($back);
@@ -512,7 +513,7 @@ final class DisplayController extends BaseController
         } catch (Throwable $e) {
             $this->sendJson([
                 'success' => false,
-                'error'   => Text::sprintf('COM_CSOVERRIDECHECKER_FETCH_TOKEN_ERROR', $e->getMessage()),
+                'error'   => SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_FETCH_TOKEN_ERROR', $e->getMessage()), false),
             ]);
         }
     }
@@ -603,7 +604,7 @@ final class DisplayController extends BaseController
         } catch (Throwable $e) {
             $this->sendJson([
                 'success' => false,
-                'error'   => Text::sprintf('COM_CSOVERRIDECHECKER_ENABLE_TOKEN_PLUGIN_ERROR', $e->getMessage()),
+                'error'   => SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_ENABLE_TOKEN_PLUGIN_ERROR', $e->getMessage()), false),
             ]);
         }
     }
@@ -705,7 +706,7 @@ final class DisplayController extends BaseController
         } catch (Throwable $e) {
             $this->sendJson([
                 'success' => false,
-                'error'   => Text::sprintf('COM_CSOVERRIDECHECKER_ENABLE_API_AUTH_PLUGIN_ERROR', $e->getMessage()),
+                'error'   => SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_ENABLE_API_AUTH_PLUGIN_ERROR', $e->getMessage()), false),
             ]);
         }
     }

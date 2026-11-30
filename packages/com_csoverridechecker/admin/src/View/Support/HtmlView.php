@@ -59,6 +59,9 @@ final class HtmlView extends BaseHtmlView
 
     public string $websiteUrl = 'https://www.cybersalt.com/';
 
+    /** @var array{email: string, url: string, label: string} Options → Support */
+    public array $support = ['email' => '', 'url' => '', 'label' => ''];
+
     public function display($tpl = null): void
     {
         // Consistent with every other view in this component: Joomla's
@@ -72,6 +75,7 @@ final class HtmlView extends BaseHtmlView
         $this->joomlaVersion    = JVERSION;
         $this->phpVersion       = PHP_VERSION;
         $this->siteUrl          = rtrim(Uri::root(), '/');
+        $this->support          = \Cybersalt\Component\Csoverridechecker\Administrator\Helper\SupportHelper::details();
 
         $provider             = AiClientFactory::currentProvider();
         $this->hasApiKey      = AiClientFactory::hasKey($provider);

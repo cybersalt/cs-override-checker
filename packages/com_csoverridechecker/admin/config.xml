@@ -211,6 +211,48 @@
 
     </fieldset>
 
+    <!--
+        Where to get help. SupportHelper adds "please contact <label>
+        (<email> / <url>)" to every failure message the admin can't fix
+        themselves, and the Support screen shows these values. Empty email
+        and URL leave just the label.
+    -->
+    <fieldset
+        name="support"
+        label="COM_CSOVERRIDECHECKER_CONFIG_SUPPORT_FIELDSET_LABEL"
+        description="COM_CSOVERRIDECHECKER_CONFIG_SUPPORT_FIELDSET_DESC">
+
+        <field
+            name="support_email"
+            type="email"
+            label="COM_CSOVERRIDECHECKER_CONFIG_SUPPORT_EMAIL_LABEL"
+            description="COM_CSOVERRIDECHECKER_CONFIG_SUPPORT_EMAIL_DESC"
+            default="support@cybersalt.com"
+            validate="email"
+            filter="string" />
+
+        <field
+            name="support_url"
+            type="url"
+            label="COM_CSOVERRIDECHECKER_CONFIG_SUPPORT_URL_LABEL"
+            description="COM_CSOVERRIDECHECKER_CONFIG_SUPPORT_URL_DESC"
+            default="https://www.cybersalt.com/services/support-request-form"
+            validate="url"
+            schemes="http,https"
+            filter="url" />
+
+        <field
+            name="support_label"
+            type="text"
+            label="COM_CSOVERRIDECHECKER_CONFIG_SUPPORT_LABEL_LABEL"
+            description="COM_CSOVERRIDECHECKER_CONFIG_SUPPORT_LABEL_DESC"
+            hint="COM_CSOVERRIDECHECKER_SUPPORT_DEFAULT_LABEL"
+            default=""
+            maxlength="100"
+            filter="string" />
+
+    </fieldset>
+
     <fieldset
         name="permissions"
         label="JCONFIG_PERMISSIONS_LABEL"

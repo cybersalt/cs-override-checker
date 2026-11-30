@@ -93,6 +93,29 @@ use Joomla\CMS\Language\Text;
         </div>
 
         <div class="col-lg-5">
+            <!-- Options → Support. The same details end every failure
+                 message (SupportHelper::getContactSentence()). -->
+            <div class="card mb-3 border-primary">
+                <div class="card-body">
+                    <h4 class="card-title"><?php echo Text::_('COM_CSOVERRIDECHECKER_SUPPORT_CONTACT_HEADING'); ?></h4>
+                    <dl class="row mb-2">
+                        <dt class="col-sm-4"><?php echo Text::_('COM_CSOVERRIDECHECKER_CONFIG_SUPPORT_LABEL_LABEL'); ?></dt>
+                        <dd class="col-sm-8"><?php echo $this->escape($this->support['label']); ?></dd>
+                        <?php if ($this->support['email'] !== '') : ?>
+                            <dt class="col-sm-4"><?php echo Text::_('COM_CSOVERRIDECHECKER_CONFIG_SUPPORT_EMAIL_LABEL'); ?></dt>
+                            <dd class="col-sm-8 text-break"><a href="mailto:<?php echo $this->escape($this->support['email']); ?>"><?php echo $this->escape($this->support['email']); ?></a></dd>
+                        <?php endif; ?>
+                        <?php if ($this->support['url'] !== '') : ?>
+                            <dt class="col-sm-4"><?php echo Text::_('COM_CSOVERRIDECHECKER_CONFIG_SUPPORT_URL_LABEL'); ?></dt>
+                            <dd class="col-sm-8 text-break"><a href="<?php echo $this->escape($this->support['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo $this->escape($this->support['url']); ?></a></dd>
+                        <?php endif; ?>
+                    </dl>
+                    <p class="card-text mb-0">
+                        <small class="text-body-secondary"><?php echo Text::_('COM_CSOVERRIDECHECKER_SUPPORT_CONTACT_NOTE'); ?></small>
+                    </p>
+                </div>
+            </div>
+
             <div class="card mb-3 border-secondary">
                 <div class="card-body">
                     <h4 class="card-title"><?php echo Text::_('COM_CSOVERRIDECHECKER_SUPPORT_DIAG_HEADING'); ?></h4>
