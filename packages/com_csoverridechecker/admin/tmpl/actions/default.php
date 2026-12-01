@@ -225,7 +225,7 @@ $badgeClass = static function (string $action): string {
             <table class="table">
                 <thead>
                     <tr>
-                        <?php if ($this->canWrite) : ?>
+                        <?php if ($this->canPurge) : ?>
                             <th class="w-1"><input type="checkbox" name="checkall-toggle" value=""
                                     aria-label="<?php echo $this->escape(Text::_('JGLOBAL_CHECK_ALL')); ?>"
                                     onclick="Joomla.checkAll(this)"></th>
@@ -246,7 +246,7 @@ $badgeClass = static function (string $action): string {
                             : $details;
                         ?>
                         <tr class="row<?php echo $i % 2; ?>">
-                            <?php if ($this->canWrite) : ?>
+                            <?php if ($this->canPurge) : ?>
                                 <td><input type="checkbox" id="cb<?php echo $i; ?>" name="cid[]" value="<?php echo (int) $row->id; ?>"
                                         aria-label="<?php echo $this->escape(Text::sprintf('JGRID_CHECKBOX_ROW_N', $i + 1)); ?>"
                                         onclick="Joomla.isChecked(this.checked);"></td>
@@ -302,7 +302,21 @@ $badgeClass = static function (string $action): string {
     <input type="hidden" name="dir" value="<?php echo $this->escape($filter['dir']); ?>">
 </form>
 
-<?php if ($this->canWrite) : ?>
+<?php
+// Dump (new tab) and Download CSV: POST forms carrying the current filters
+// and the form token, submitted by the toolbar buttons.
+foreach (['dump' => ' target="_blank"', 'csv' => ''] as $exportTask => $exportTarget) : ?>
+<form method="post" action="<?php echo $this->escape(Route::_($baseView, false)); ?>" id="csti-export-<?php echo $exportTask; ?>"<?php echo $exportTarget; ?>>
+    <input type="hidden" name="task" value="actions.<?php echo $exportTask; ?>">
+    <?php foreach ($filter as $key => $value) : ?>
+        <?php if ($key !== 'limit' && (string) $value !== '') : ?>
+            <input type="hidden" name="<?php echo $this->escape($key); ?>" value="<?php echo $this->escape((string) $value); ?>">
+        <?php endif; ?>
+    <?php endforeach; ?>
+    <?php echo HTMLHelper::_('form.token'); ?>
+</form>
+<?php endforeach; ?>
+<?php if ($this->canPurge) : ?>
     <div class="modal fade" id="csti-clear-all-modal" tabindex="-1" aria-labelledby="csti-clear-all-title" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">

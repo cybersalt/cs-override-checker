@@ -110,7 +110,7 @@ final class DisplayController extends BaseController
             );
         } catch (Throwable $e) {
             $app->enqueueMessage(
-                SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_RESCAN_ERROR', $e->getMessage())),
+                SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_RESCAN_ERROR', htmlspecialchars($e->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))),
                 'error'
             );
         }
@@ -261,7 +261,7 @@ final class DisplayController extends BaseController
             $this->setRedirect(Route::_('index.php?option=com_csoverridechecker&view=session&id=' . (int) $id . '&from=dashboard', false));
         } catch (Throwable $e) {
             $app->enqueueMessage(
-                SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_RUN_SCAN_ERROR', $e->getMessage())),
+                SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_RUN_SCAN_ERROR', htmlspecialchars($e->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))),
                 'error'
             );
             $this->setRedirect($back);

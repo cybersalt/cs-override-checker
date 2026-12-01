@@ -65,7 +65,7 @@ final class BackupsController extends BaseController
             $app->enqueueMessage($msg, 'success');
         } catch (Throwable $e) {
             $app->enqueueMessage(
-                SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_BACKUPS_RESTORE_ERROR', $e->getMessage())),
+                SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_BACKUPS_RESTORE_ERROR', htmlspecialchars($e->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))),
                 'error'
             );
         }

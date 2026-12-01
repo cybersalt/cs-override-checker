@@ -52,20 +52,31 @@ final class ActionLogHelper
     public static function log(string $action, array $details = [], ?int $sessionId = null): void
     {
         try {
-            $db = Factory::getContainer()->get(DatabaseInterface::class);
-
-            $row = (object) [
-                'session_id' => $sessionId,
-                'action'     => $action,
-                'details'    => empty($details) ? null : json_encode($details, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
-                'user_id'    => self::currentUserId(),
-                'created_at' => Factory::getDate()->toSql(),
-            ];
-
-            $db->insertObject('#__csoverridechecker_actions', $row);
+            self::logOrFail($action, $details, $sessionId);
         } catch (Throwable $e) {
             // Logging must never crash the parent operation. Swallow.
         }
+    }
+
+    /**
+     * Same row as log(), but a failed insert throws. For callers that
+     * must not go ahead without their record (removing log history).
+     *
+     * @param  array<string,mixed>  $details
+     */
+    public static function logOrFail(string $action, array $details = [], ?int $sessionId = null): void
+    {
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+
+        $row = (object) [
+            'session_id' => $sessionId,
+            'action'     => $action,
+            'details'    => empty($details) ? null : json_encode($details, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            'user_id'    => self::currentUserId(),
+            'created_at' => Factory::getDate()->toSql(),
+        ];
+
+        $db->insertObject('#__csoverridechecker_actions', $row);
     }
 
     /**

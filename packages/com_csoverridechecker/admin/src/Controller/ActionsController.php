@@ -8,7 +8,9 @@
  * Action log tasks behind the standard log-viewer buttons: Dump (plain
  * text in a new tab, for pasting into a support request), Download CSV,
  * Delete selected rows and Clear all. Dump and CSV export the rows the
- * current filters match, read the same way the list view reads them.
+ * current filters match, read the same way the list view reads them; they
+ * are POSTed so the form token never sits in a URL. Delete and Clear all
+ * need core.admin (PermissionHelper::requireLogAdmin()).
  */
 
 declare(strict_types=1);
@@ -35,7 +37,7 @@ final class ActionsController extends BaseController
 
     public function dump(): void
     {
-        $this->checkToken('get');
+        $this->checkToken();
         PermissionHelper::requireView();
 
         $filter = HtmlView::readFilter();
@@ -70,7 +72,7 @@ final class ActionsController extends BaseController
 
     public function csv(): void
     {
-        $this->checkToken('get');
+        $this->checkToken();
         PermissionHelper::requireView();
 
         $filter = HtmlView::readFilter();
@@ -101,7 +103,7 @@ final class ActionsController extends BaseController
     public function delete(): void
     {
         $this->checkToken();
-        PermissionHelper::requireWrite();
+        PermissionHelper::requireLogAdmin();
 
         /** @var CMSApplication $app */
         $app = $this->app;
@@ -111,7 +113,7 @@ final class ActionsController extends BaseController
             $count = ActionsHelper::deleteRows(array_map('intval', $ids));
             $app->enqueueMessage(Text::plural('COM_CSOVERRIDECHECKER_ACTIONS_N_DELETED', $count), 'success');
         } catch (Throwable $e) {
-            $app->enqueueMessage(SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_ACTIONS_DELETE_ERROR', $e->getMessage())), 'error');
+            $app->enqueueMessage(SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_ACTIONS_DELETE_ERROR', htmlspecialchars($e->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))), 'error');
         }
 
         $this->setRedirect(Route::_('index.php?option=com_csoverridechecker&view=actions', false));
@@ -120,7 +122,7 @@ final class ActionsController extends BaseController
     public function clear(): void
     {
         $this->checkToken();
-        PermissionHelper::requireWrite();
+        PermissionHelper::requireLogAdmin();
 
         /** @var CMSApplication $app */
         $app = $this->app;
@@ -129,7 +131,7 @@ final class ActionsController extends BaseController
             $count = ActionsHelper::clearAll();
             $app->enqueueMessage(Text::plural('COM_CSOVERRIDECHECKER_ACTIONS_N_CLEARED', $count), 'success');
         } catch (Throwable $e) {
-            $app->enqueueMessage(SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_ACTIONS_DELETE_ERROR', $e->getMessage())), 'error');
+            $app->enqueueMessage(SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_ACTIONS_DELETE_ERROR', htmlspecialchars($e->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))), 'error');
         }
 
         $this->setRedirect(Route::_('index.php?option=com_csoverridechecker&view=actions', false));

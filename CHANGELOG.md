@@ -2,15 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [2.7.0] — 2026-11-30
+
+Standards release: a full log viewer on the Action log, a filter for every column, shift-click ranges, support details in Options and in error messages, one install message instead of two, dark-mode and phone fixes, and Norwegian (17 languages). No schema change; safe in-place upgrade from 2.6.x.
 
 ### 🚀 New
 
-- **The Action log is a full log viewer.** A row of counts at the top (all entries, last 24 hours, fixes applied, backups restored, fixes refused, restores refused, automated scans); each count opens the entries it counts. New buttons: **Refresh**, **Dump** (the filtered entries as plain text in a new tab, to paste into a support request), **Download CSV**, **Delete** (selected entries) and **Clear all** (asks first, in a dialog). Deleting or clearing writes one new entry saying who did it and how many entries went, so a cleared log never looks like nothing happened. Both keep the record of who has dismissed the first-run notice, so nobody sees it again. Long details fold away and open as formatted JSON. Delete and Clear all need the write permission; the CSV marks cells that a spreadsheet would run as a formula.
+- **The Action log is a full log viewer.** A row of counts at the top (all entries, last 24 hours, fixes applied, backups restored, fixes refused, restores refused, automated scans); each count opens the entries it counts. New buttons: **Refresh**, **Dump** (the filtered entries as plain text in a new tab, to paste into a support request), **Download CSV**, **Delete** (selected entries) and **Clear all** (asks first, in a dialog). Deleting or clearing writes one new entry saying who did it and how many entries went, so a cleared log never looks like nothing happened. Both keep the record of who has dismissed the first-run notice, so nobody sees it again. Long details fold away and open as formatted JSON. Delete and Clear all are for Super Users (or a group given *Configure ACL & Options* on the component); they never remove the record of a deletion or the last hour of automated scans. The CSV marks cells that a spreadsheet would run as a formula.
 - **A filter for every column.** Sessions had no filters at all; it now has search, Name, Source, Summary and a Created date range. File backups adds a Saved date range, File path, Size range and Hash (paste the first characters shown in the list). The Action log adds a time range (last hour, 24 hours, 7 or 30 days, or from/to dates) and Details. Dates are read in your own time zone, and sorting keeps every filter.
 - **Shift-click to tick a range** of rows in Sessions, File backups and the Action log.
 - **Support details in Options.** A new **Support** tab holds the support email, page and name (Cybersalt's by default; a site that supports this for its own clients can put its own). Failure messages you can't fix from your side (a scan, restore, save or delete that failed, a token that couldn't be fetched) now end with *"If this keeps happening, please contact …"* with those details, and the Get help screen shows them.
 - **Translations for Norwegian (Bokmål and Nynorsk)**, so the package now ships in 17 languages, and the scheduled-task plugin is translated into all 17 (it was English only).
+
+### 🔒 Security
+
+- **Pre-release security review** of everything new in this release; findings fixed, including hardening of admin error messages and of who can remove Action log entries.
+
+### 🔒 Security
+
+- **Pre-release security review** of everything new in this release; findings fixed, including hardening of admin error messages and of who can remove Action log entries.
 
 ### 🔧 Improvements
 
@@ -849,7 +859,9 @@ This release closes the high- and medium-severity findings from the v0.8.5 secur
 ### Documentation
 - `CLAUDE.md` and `docs/MVP-v0.1-overrides-api.md` updated with the confirmed `#__template_overrides` schema and the `hash_id`-is-base64-path discovery from the live test on j53.basicjoomla.com.
 
-## [Unreleased]
+## [2.7.0] — 2026-11-30
+
+Standards release: a full log viewer on the Action log, a filter for every column, shift-click ranges, support details in Options and in error messages, one install message instead of two, dark-mode and phone fixes, and Norwegian (17 languages). No schema change; safe in-place upgrade from 2.6.x.
 
 ### Added
 - Initial repo scaffold and planning documentation.

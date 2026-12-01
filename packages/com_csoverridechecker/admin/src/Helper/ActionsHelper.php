@@ -36,12 +36,26 @@ final class ActionsHelper
     public const EXPORT_MAX = 10000;
 
     /**
-     * Actions that hold state rather than history. Delete and Clear all
-     * leave them alone (see deleteRows()).
+     * Rows Delete and Clear all never remove:
+     *  - disclaimer_acknowledged holds state, not history: DisclaimerHelper
+     *    reads "don't show again" from it;
+     *  - log_rows_deleted / log_cleared are the record that history was
+     *    removed, so removing them would hide the removal.
+     * Automated-scan rows from the last hour are kept too (KEEP_SCAN_SECONDS):
+     * DisplayController's hourly scan cap counts them.
      *
      * @var list<string>
      */
-    public const KEEP_ACTIONS = [ActionLogHelper::ACTION_DISCLAIMER_ACKNOWLEDGED];
+    public const KEEP_ACTIONS = [
+        ActionLogHelper::ACTION_DISCLAIMER_ACKNOWLEDGED,
+        ActionLogHelper::ACTION_LOG_ROWS_DELETED,
+        ActionLogHelper::ACTION_LOG_CLEARED,
+    ];
+
+    public const KEEP_SCAN_SECONDS = 3600;
+
+    /** Most ids one deletion record lists; the count is always exact. */
+    private const RECORD_MAX_IDS = 500;
 
     /**
      * @return list<\stdClass>
@@ -208,12 +222,10 @@ final class ActionsHelper
     }
 
     /**
-     * Delete the given rows, then record that it happened, so a trimmed
-     * log still shows who trimmed it.
-     *
-     * Rows in KEEP_ACTIONS survive: DisclaimerHelper reads its "don't show
-     * again" state from this table, so deleting them would show every
-     * admin the first-run notice again.
+     * Delete the given rows. The record of the deletion (who, how many,
+     * which ids, which actions) is written first, in the same transaction:
+     * if it can't be written, nothing is deleted. Rows that must stay
+     * (KEEP_ACTIONS, recent scans) are skipped.
      *
      * @param list<int> $ids
      */
@@ -224,55 +236,118 @@ final class ActionsHelper
             return 0;
         }
 
-        $db = Factory::getContainer()->get(DatabaseInterface::class);
-        $db->setQuery(
-            $db->getQuery(true)
-                ->delete($db->quoteName('#__csoverridechecker_actions'))
-                ->whereIn($db->quoteName('id'), $ids)
-                ->whereNotIn($db->quoteName('action'), self::KEEP_ACTIONS, ParameterType::STRING)
-        )->execute();
+        $db    = Factory::getContainer()->get(DatabaseInterface::class);
+        $query = $db->getQuery(true)
+            ->select($db->quoteName(['id', 'action']))
+            ->from($db->quoteName('#__csoverridechecker_actions'))
+            ->whereIn($db->quoteName('id'), $ids);
+        self::whereDeletable($db, $query);
 
-        $deleted = (int) $db->getAffectedRows();
+        $rows = $db->setQuery($query)->loadObjectList() ?: [];
+        if ($rows === []) {
+            return 0;
+        }
 
-        ActionLogHelper::log(ActionLogHelper::ACTION_LOG_ROWS_DELETED, ['count' => $deleted, 'ids' => $ids]);
+        $deleteIds = array_map(static fn ($r) => (int) $r->id, $rows);
+        $byAction  = [];
+        foreach ($rows as $r) {
+            $byAction[(string) $r->action] = ($byAction[(string) $r->action] ?? 0) + 1;
+        }
 
-        return $deleted;
+        $db->transactionStart();
+
+        try {
+            ActionLogHelper::logOrFail(ActionLogHelper::ACTION_LOG_ROWS_DELETED, [
+                'count'         => \count($deleteIds),
+                'by_action'     => $byAction,
+                'ids'           => \array_slice($deleteIds, 0, self::RECORD_MAX_IDS),
+                'ids_truncated' => \count($deleteIds) > self::RECORD_MAX_IDS,
+            ]);
+
+            $db->setQuery(
+                $db->getQuery(true)
+                    ->delete($db->quoteName('#__csoverridechecker_actions'))
+                    ->whereIn($db->quoteName('id'), $deleteIds)
+            )->execute();
+
+            $db->transactionCommit();
+        } catch (\Throwable $e) {
+            $db->transactionRollback();
+            throw $e;
+        }
+
+        return \count($deleteIds);
     }
 
     /**
-     * How many rows Clear all would delete (everything but KEEP_ACTIONS).
+     * How many rows Clear all would delete.
      */
     public static function countClearable(): int
     {
-        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $db    = Factory::getContainer()->get(DatabaseInterface::class);
+        $query = $db->getQuery(true)
+            ->select('COUNT(*)')
+            ->from($db->quoteName('#__csoverridechecker_actions'));
+        self::whereDeletable($db, $query);
 
-        return (int) $db->setQuery(
-            $db->getQuery(true)
-                ->select('COUNT(*)')
-                ->from($db->quoteName('#__csoverridechecker_actions'))
-                ->whereNotIn($db->quoteName('action'), self::KEEP_ACTIONS, ParameterType::STRING)
-        )->loadResult();
+        return (int) $db->setQuery($query)->loadResult();
     }
 
     /**
-     * Empty the log except KEEP_ACTIONS, then write one row saying so
-     * (with the count and the user), so a cleared log never looks like a
-     * log nothing happened in.
+     * Empty the log except the rows that must stay. Like deleteRows(), the
+     * record (who, how many, of which actions) goes in first, in the same
+     * transaction.
      */
     public static function clearAll(): int
     {
         $db    = Factory::getContainer()->get(DatabaseInterface::class);
-        $count = self::countClearable();
+        $count = $db->getQuery(true)
+            ->select([$db->quoteName('action'), 'COUNT(*) AS ' . $db->quoteName('n')])
+            ->from($db->quoteName('#__csoverridechecker_actions'))
+            ->group($db->quoteName('action'));
+        self::whereDeletable($db, $count);
 
-        $db->setQuery(
-            $db->getQuery(true)
-                ->delete($db->quoteName('#__csoverridechecker_actions'))
-                ->whereNotIn($db->quoteName('action'), self::KEEP_ACTIONS, ParameterType::STRING)
-        )->execute();
+        $byAction = [];
+        foreach ($db->setQuery($count)->loadObjectList() ?: [] as $r) {
+            $byAction[(string) $r->action] = (int) $r->n;
+        }
 
-        ActionLogHelper::log(ActionLogHelper::ACTION_LOG_CLEARED, ['count' => $count]);
+        $total = array_sum($byAction);
+        if ($total === 0) {
+            return 0;
+        }
 
-        return $count;
+        $db->transactionStart();
+
+        try {
+            ActionLogHelper::logOrFail(ActionLogHelper::ACTION_LOG_CLEARED, ['count' => $total, 'by_action' => $byAction]);
+
+            $delete = $db->getQuery(true)->delete($db->quoteName('#__csoverridechecker_actions'));
+            self::whereDeletable($db, $delete);
+            $db->setQuery($delete)->execute();
+
+            $db->transactionCommit();
+        } catch (\Throwable $e) {
+            $db->transactionRollback();
+            throw $e;
+        }
+
+        return $total;
+    }
+
+    /**
+     * Limit a query to rows Delete and Clear all may remove: not one of
+     * KEEP_ACTIONS, and not an automated-scan row from the last hour.
+     */
+    private static function whereDeletable(DatabaseInterface $db, $query): void
+    {
+        $scanCutoff = Factory::getDate('now')->sub(new \DateInterval('PT' . self::KEEP_SCAN_SECONDS . 'S'))->toSql();
+        $scanAction = ActionLogHelper::ACTION_AUTO_SCAN_RUN;
+
+        $query->whereNotIn($db->quoteName('action'), self::KEEP_ACTIONS, ParameterType::STRING)
+            ->where('NOT (' . $db->quoteName('action') . ' = :keep_scan_action AND ' . $db->quoteName('created_at') . ' >= :keep_scan_cutoff)')
+            ->bind(':keep_scan_action', $scanAction)
+            ->bind(':keep_scan_cutoff', $scanCutoff);
     }
 
     /**

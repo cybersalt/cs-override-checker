@@ -19,6 +19,35 @@
     <changelog>
         <element>pkg_csoverridechecker</element>
         <type>package</type>
+        <version>2.7.0</version>
+        <security>
+            <item>Pre-release security review of everything new in this release; findings fixed, including hardening of admin error messages and of who can remove Action log entries.</item>
+        </security>
+        <addition>
+            <item>The Action log is a full log viewer: counts at the top (each opens the entries it counts) and Refresh, Dump (plain text in a new tab), Download CSV, Delete and Clear all buttons. Deleting or clearing records who did it and how many entries went; Delete and Clear all are for Super Users.</item>
+            <item>A filter for every column: Sessions gets search, Name, Source, Summary and a Created date range; File backups adds Saved dates, File path, Size range and Hash; the Action log adds a time range and Details.</item>
+            <item>Shift-click ticks a range of rows in Sessions, File backups and the Action log.</item>
+            <item>Options has a Support tab (email, page, name). Failure messages you can't fix yourself end with "please contact ..." and these details; the Get help screen shows them.</item>
+        </addition>
+        <change>
+            <item>Installing or updating shows one message with links to the Dashboard, the Setup guide and support, instead of two boxes.</item>
+        </change>
+        <fix>
+            <item>Dark mode: grey outlined buttons on the Dashboard and next to the API key fields almost disappeared. They are solid now.</item>
+            <item>Phones: every screen was wider than a phone because of the long page titles. Titles wrap, and the lists scroll inside their own frame.</item>
+            <item>The orange Method 1 button on the Dashboard had white text at 3.41:1 contrast; it is now 5.03:1.</item>
+            <item>README: Joomla does accept Authorization: Bearer; servers that drop that header are what cause the 401. X-Joomla-Token is still recommended.</item>
+        </fix>
+        <language>
+            <item>Norwegian Bokmal and Nynorsk added (17 languages), the scheduled-task plugin translated into all 17, and every new string translated.</item>
+        </language>
+        <maintenance>
+            <item>Checks on every push (PHP 8.1, 8.3, 8.4 lint, JavaScript, manifests and language files); Joomla-Brain updated.</item>
+        </maintenance>
+    </changelog>
+    <changelog>
+        <element>pkg_csoverridechecker</element>
+        <type>package</type>
         <version>2.6.1</version>
         <security>
             <item>Pre-release security review of the whole component (deep pass; 2.4.0-2.5.0 had no recorded review).</item>

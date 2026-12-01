@@ -21,7 +21,6 @@ use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 use Joomla\CMS\Router\Route;
-use Joomla\CMS\Session\Session;
 use Joomla\CMS\Toolbar\ToolbarHelper;
 
 final class HtmlView extends BaseHtmlView
@@ -56,6 +55,9 @@ final class HtmlView extends BaseHtmlView
 
     public bool $canWrite = false;
 
+    /** Delete / Clear all: core.admin only (PermissionHelper::requireLogAdmin()). */
+    public bool $canPurge = false;
+
     /** Rows Clear all would delete, for its confirmation text. */
     public int $clearable = 0;
 
@@ -84,7 +86,8 @@ final class HtmlView extends BaseHtmlView
         $this->actionTypes = ActionsHelper::distinctActionTypes();
         $this->sessions    = ActionsHelper::distinctSessions();
         $this->stats       = ActionsHelper::stats();
-        $this->clearable   = $this->canWrite ? ActionsHelper::countClearable() : 0;
+        $this->canPurge    = PermissionHelper::hasLogAdmin();
+        $this->clearable   = $this->canPurge ? ActionsHelper::countClearable() : 0;
 
         $this->items = ActionsHelper::listFiltered(
             $this->filter,
@@ -153,21 +156,25 @@ final class HtmlView extends BaseHtmlView
 
         $toolbar = $this->getDocument()->getToolbar();
         $current = 'index.php?option=com_csoverridechecker&view=actions' . FilterBarHelper::query($this->filter);
-        $export  = FilterBarHelper::query($this->filter, ['limit']) . '&' . Session::getFormToken() . '=1';
 
         $toolbar->linkButton('csti-refresh', 'COM_CSOVERRIDECHECKER_ACTIONS_BTN_REFRESH')
             ->url(Route::_($current, false))
             ->icon('icon-loop');
 
-        $toolbar->linkButton('csti-dump', 'COM_CSOVERRIDECHECKER_ACTIONS_BTN_DUMP')
-            ->url(Route::_('index.php?option=com_csoverridechecker&task=actions.dump' . $export, false))
-            ->target('_blank');
+        // Dump and CSV submit small POST forms in the template (current
+        // filters + form token), so the token never sits in a URL.
+        foreach ([['dump', 'COM_CSOVERRIDECHECKER_ACTIONS_BTN_DUMP', 'icon-file-alt'], ['csv', 'COM_CSOVERRIDECHECKER_ACTIONS_BTN_CSV', 'icon-download']] as [$task, $key, $icon]) {
+            $toolbar->customButton('csti-' . $task)
+                ->html(
+                    '<joomla-toolbar-button id="toolbar-csti-' . $task . '">'
+                    . '<button type="submit" form="csti-export-' . $task . '" class="btn btn-primary">'
+                    . '<span class="' . $icon . '" aria-hidden="true"></span> '
+                    . htmlspecialchars(Text::_($key), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                    . '</button></joomla-toolbar-button>'
+                );
+        }
 
-        $toolbar->linkButton('csti-csv', 'COM_CSOVERRIDECHECKER_ACTIONS_BTN_CSV')
-            ->url(Route::_('index.php?option=com_csoverridechecker&task=actions.csv' . $export, false))
-            ->icon('icon-download');
-
-        if ($this->canWrite) {
+        if ($this->canPurge) {
             $toolbar->delete('actions.delete', 'JTOOLBAR_DELETE')
                 ->message('JGLOBAL_CONFIRM_DELETE')
                 ->listCheck(true);

@@ -45,7 +45,7 @@ final class SessionsController extends BaseController
             $app->enqueueMessage(Text::sprintf('COM_CSOVERRIDECHECKER_SESSIONS_SAVED', $id), 'success');
             $this->setRedirect(Route::_('index.php?option=com_csoverridechecker&view=session&id=' . $id, false));
         } catch (Throwable $e) {
-            $app->enqueueMessage(SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_SESSIONS_SAVE_ERROR', $e->getMessage())), 'error');
+            $app->enqueueMessage(SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_SESSIONS_SAVE_ERROR', htmlspecialchars($e->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))), 'error');
             $this->setRedirect(Route::_('index.php?option=com_csoverridechecker&view=sessionform', false));
         }
     }
@@ -63,7 +63,7 @@ final class SessionsController extends BaseController
             $count = SessionsHelper::delete(array_map('intval', $ids));
             $app->enqueueMessage(Text::sprintf('COM_CSOVERRIDECHECKER_SESSIONS_DELETED', $count), 'success');
         } catch (Throwable $e) {
-            $app->enqueueMessage(SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_SESSIONS_DELETE_ERROR', $e->getMessage())), 'error');
+            $app->enqueueMessage(SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_SESSIONS_DELETE_ERROR', htmlspecialchars($e->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))), 'error');
         }
 
         $this->setRedirect(Route::_('index.php?option=com_csoverridechecker&view=sessions', false));

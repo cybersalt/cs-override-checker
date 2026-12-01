@@ -80,6 +80,31 @@ final class PermissionHelper
     }
 
     /**
+     * Throw unless the current user may remove audit history (Action log
+     * Delete / Clear all). Needs core.admin on the component (Super Users,
+     * or a group given "Configure ACL & Options"): the write tier is not
+     * enough, because core.manage satisfies it and every admin who can
+     * open the component has core.manage, so the people the log records
+     * could otherwise trim it.
+     *
+     * @throws \RuntimeException with a 403 marker for the controller to translate.
+     */
+    public static function requireLogAdmin(): User
+    {
+        return self::requireAny(['core.admin']);
+    }
+
+    /**
+     * Non-throwing variant of requireLogAdmin(), for hiding the buttons.
+     */
+    public static function hasLogAdmin(): bool
+    {
+        $user = self::currentUser();
+
+        return $user !== null && !$user->guest && $user->authorise('core.admin', self::COMPONENT);
+    }
+
+    /**
      * @param list<string> $actions
      */
     private static function requireAny(array $actions): User

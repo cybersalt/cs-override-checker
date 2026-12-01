@@ -160,7 +160,7 @@ final class SessionController extends BaseController
             $this->setRedirect($back);
         } catch (Throwable $e) {
             $app->enqueueMessage(
-                SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_SESSION_CHAT_ERROR', $e->getMessage())),
+                SupportHelper::withContact(Text::sprintf('COM_CSOVERRIDECHECKER_SESSION_CHAT_ERROR', htmlspecialchars($e->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))),
                 'error'
             );
             $this->setRedirect($back);
