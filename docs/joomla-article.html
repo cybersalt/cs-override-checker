@@ -75,7 +75,7 @@ each version, see the <a href="/extensions/override-checker/changelog">changelog
 
 <div class="csdoc-note">
 <p><strong>Requirements.</strong> Joomla 5.0+ or Joomla 6.0+ (native to both), PHP 8.3 or newer. Licensed GPL v2 or later. <strong>Free, with no paid tier</strong> — there
-is no Pro version and nothing is held back. The interface ships in 15 languages and
+is no Pro version and nothing is held back. The interface ships in 17 languages and
 follows your admin user's language setting automatically.</p>
 </div>
 
@@ -140,7 +140,7 @@ extension. The updater verifies a SHA-256 checksum on every download.</p>
 <table>
 <thead><tr><th>Button</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td><strong>Action log</strong></td><td>Read-only audit trail of every change the extension made.</td></tr>
+<tr><td><strong>Action log</strong></td><td>Audit trail of every change the extension made, with counts, filters, and Dump / CSV export.</td></tr>
 <tr><td><strong>File backups</strong></td><td>Pre-change snapshots of any file that was patched, with a Restore button.</td></tr>
 <tr><td><strong>Open Site Templates Management</strong></td><td>Opens Joomla's own Template Manager in a new tab.</td></tr>
 <tr><td><strong>Sessions</strong></td><td>Every review report produced for this site, whichever AI ran it.</td></tr>
@@ -629,6 +629,14 @@ setting would delete before it deletes anything.</p>
 <em>done</em>. If something looks wrong on the site later, this is where you find out
 what changed and when.</p>
 
+<p>Across the top of the Action log, a row of counts (all entries, the last 24 hours, fixes applied, backups restored, fixes refused, restores refused, automated scans) opens the entries it counts. The toolbar has <strong>Refresh</strong>, <strong>Dump</strong> (the entries you are looking at, as plain text in a new tab, ready to paste into a support request), <strong>Download CSV</strong>, <strong>Delete</strong> and <strong>Clear all</strong>. Long details fold away; click one to see it as formatted JSON.</p>
+
+<p><strong>Delete</strong> and <strong>Clear all</strong> are for Super Users (or a group given <em>Configure ACL &amp; Options</em> on the component). Every deletion writes a new entry saying who did it and what went, and those entries, the record of who has dismissed the first-run notice, and the last hour of automated scans are never removed.</p>
+
+<h3>Finding things in the lists</h3>
+
+<p>Sessions, File backups and the Action log have a filter for every column. Open <strong>Filter Options</strong> under the search box: Sessions filters by name, source, summary and created date; File backups by saved date, file path, size and hash (paste the first characters shown in the list); the Action log by time (last hour, 24 hours, 7 or 30 days, or from/to dates), action, session and details. Dates are read in your own time zone, and sorting a column keeps the filters. To tick a run of rows, tick the first, then hold <kbd>Shift</kbd> and tick the last.</p>
+
 <h2>Resetting the tracker</h2>
 
 <figure class="csdoc-fig">
@@ -669,11 +677,10 @@ granting a group read access does not give it the ability to patch files. Set th
 is how any AI assistant talks to your site — and how your own code can too.</p>
 
 <div class="csdoc-warn">
-<p><strong>Authentication gotcha.</strong> Joomla does <em>not</em> accept
-<code>Authorization: Bearer</code> on these routes. Every request needs:</p>
+<p><strong>Authentication gotcha.</strong> Send the token in the <code>X-Joomla-Token</code> header. Every request needs:</p>
 <pre><code>X-Joomla-Token: &lt;your token&gt;
 Accept: application/vnd.api+json</code></pre>
-<p>A <code>Bearer</code>-formatted header returns <code>401 Forbidden</code>.</p>
+<p>Joomla's token plugin also accepts <code>Authorization: Bearer &lt;token&gt;</code>, but many Apache and PHP-FPM servers drop the <code>Authorization</code> header before PHP sees it, so the request arrives with no token and gets <code>401</code>. <code>X-Joomla-Token</code> always gets through.</p>
 </div>
 
 <h3>Read</h3>
@@ -865,6 +872,8 @@ the site URL, and whether an AI key and a Joomla API token are saved. That last 
 recorded as <em>presence only</em> — <strong>saved</strong> or <strong>not saved</strong>,
 never the value — so the whole block is safe to paste into a public GitHub issue without
 reading it line by line first.</p>
+
+<p>When something fails that you can't fix from your side, the error message ends with <em>"If this keeps happening, please contact &hellip;"</em> and the support email and page. Those come from <strong>Options &rarr; Support</strong> (Cybersalt's by default). If you look after the site for a client, put your own name, email and support page there, and the messages and the <em>Support contact</em> card on the Get help page will point to you.</p>
 
 <h3>Where to send it</h3>
 
