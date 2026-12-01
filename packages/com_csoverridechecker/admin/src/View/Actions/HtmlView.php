@@ -56,6 +56,9 @@ final class HtmlView extends BaseHtmlView
 
     public bool $canWrite = false;
 
+    /** Rows Clear all would delete, for its confirmation text. */
+    public int $clearable = 0;
+
     /** @var array{total: int, last24h: int, by_action: array<string, int>} */
     public array $stats = ['total' => 0, 'last24h' => 0, 'by_action' => []];
 
@@ -81,6 +84,7 @@ final class HtmlView extends BaseHtmlView
         $this->actionTypes = ActionsHelper::distinctActionTypes();
         $this->sessions    = ActionsHelper::distinctSessions();
         $this->stats       = ActionsHelper::stats();
+        $this->clearable   = $this->canWrite ? ActionsHelper::countClearable() : 0;
 
         $this->items = ActionsHelper::listFiltered(
             $this->filter,
@@ -157,8 +161,7 @@ final class HtmlView extends BaseHtmlView
 
         $toolbar->linkButton('csti-dump', 'COM_CSOVERRIDECHECKER_ACTIONS_BTN_DUMP')
             ->url(Route::_('index.php?option=com_csoverridechecker&task=actions.dump' . $export, false))
-            ->target('_blank')
-            ->icon('icon-file-alt');
+            ->target('_blank');
 
         $toolbar->linkButton('csti-csv', 'COM_CSOVERRIDECHECKER_ACTIONS_BTN_CSV')
             ->url(Route::_('index.php?option=com_csoverridechecker&task=actions.csv' . $export, false))

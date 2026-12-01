@@ -36,6 +36,14 @@ final class ActionsHelper
     public const EXPORT_MAX = 10000;
 
     /**
+     * Actions that hold state rather than history. Delete and Clear all
+     * leave them alone (see deleteRows()).
+     *
+     * @var list<string>
+     */
+    public const KEEP_ACTIONS = [ActionLogHelper::ACTION_DISCLAIMER_ACKNOWLEDGED];
+
+    /**
      * @return list<\stdClass>
      */
     public static function listRecent(int $limit = 200): array
@@ -203,6 +211,10 @@ final class ActionsHelper
      * Delete the given rows, then record that it happened, so a trimmed
      * log still shows who trimmed it.
      *
+     * Rows in KEEP_ACTIONS survive: DisclaimerHelper reads its "don't show
+     * again" state from this table, so deleting them would show every
+     * admin the first-run notice again.
+     *
      * @param list<int> $ids
      */
     public static function deleteRows(array $ids): int
@@ -217,6 +229,7 @@ final class ActionsHelper
             $db->getQuery(true)
                 ->delete($db->quoteName('#__csoverridechecker_actions'))
                 ->whereIn($db->quoteName('id'), $ids)
+                ->whereNotIn($db->quoteName('action'), self::KEEP_ACTIONS, ParameterType::STRING)
         )->execute();
 
         $deleted = (int) $db->getAffectedRows();
@@ -227,16 +240,35 @@ final class ActionsHelper
     }
 
     /**
-     * Empty the log, then write one row saying so (with the count and the
-     * user), so a cleared log never looks like a log nothing happened in.
+     * How many rows Clear all would delete (everything but KEEP_ACTIONS).
+     */
+    public static function countClearable(): int
+    {
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+
+        return (int) $db->setQuery(
+            $db->getQuery(true)
+                ->select('COUNT(*)')
+                ->from($db->quoteName('#__csoverridechecker_actions'))
+                ->whereNotIn($db->quoteName('action'), self::KEEP_ACTIONS, ParameterType::STRING)
+        )->loadResult();
+    }
+
+    /**
+     * Empty the log except KEEP_ACTIONS, then write one row saying so
+     * (with the count and the user), so a cleared log never looks like a
+     * log nothing happened in.
      */
     public static function clearAll(): int
     {
         $db    = Factory::getContainer()->get(DatabaseInterface::class);
-        $table = $db->quoteName('#__csoverridechecker_actions');
+        $count = self::countClearable();
 
-        $count = (int) $db->setQuery($db->getQuery(true)->select('COUNT(*)')->from($table))->loadResult();
-        $db->setQuery($db->getQuery(true)->delete($table))->execute();
+        $db->setQuery(
+            $db->getQuery(true)
+                ->delete($db->quoteName('#__csoverridechecker_actions'))
+                ->whereNotIn($db->quoteName('action'), self::KEEP_ACTIONS, ParameterType::STRING)
+        )->execute();
 
         ActionLogHelper::log(ActionLogHelper::ACTION_LOG_CLEARED, ['count' => $count]);
 

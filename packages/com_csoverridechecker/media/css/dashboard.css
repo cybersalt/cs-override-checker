@@ -37,16 +37,18 @@
  * Solid orange reads as "primary path you can use right now". Tim can
  * refine the hex; this is a reasonable Cybersalt orange.
  */
+/* #dc6b1a measured 3.41:1 with white text (fails WCAG AA); the same hue
+   darkened to #b5520f is 5.03:1, and the #9a4710 hover is 6.4:1. */
 .btn.csti-method-1-btn {
-    background-color: #dc6b1a;
-    border-color: #dc6b1a;
+    background-color: #b5520f;
+    border-color: #b5520f;
     color: #ffffff;
 }
 .btn.csti-method-1-btn:hover,
 .btn.csti-method-1-btn:focus,
 .btn.csti-method-1-btn:active {
-    background-color: #b85614;
-    border-color: #b85614;
+    background-color: #9a4710;
+    border-color: #9a4710;
     color: #ffffff;
 }
 .btn.csti-method-1-btn:focus-visible {
@@ -402,6 +404,13 @@
  */
 .csti-when-cell small {
     line-height: 1.2;
+    white-space: nowrap;
+}
+
+/* Log details are JSON with long paths and no spaces; let them break
+   anywhere so one row can't push the table wider than the screen. */
+.csoverridechecker-detail-code {
+    overflow-wrap: anywhere;
 }
 
 /*
@@ -494,6 +503,24 @@
     overflow: auto;
     white-space: pre-wrap;
     word-break: break-word;
+}
+
+/*
+ * Phones: the page titles ("Cybersalt Override Checker — File backups")
+ * are longer than Atum's header allows, which pushed every screen of
+ * this component wider than a 390px phone. Let the title wrap.
+ */
+@media (max-width: 767.98px) {
+    .header-title {
+        min-width: 0;
+        flex-shrink: 1;
+    }
+    .header-title .page-title,
+    .header-title h1 {
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
 }
 
 /*

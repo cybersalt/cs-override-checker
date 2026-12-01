@@ -63,10 +63,12 @@ $cards    = [
 ];
 
 foreach ([
-    ActionLogHelper::ACTION_FIX_APPLIED      => ['COM_CSOVERRIDECHECKER_ACTIONS_STAT_FIX_APPLIED', 'text-success'],
-    ActionLogHelper::ACTION_BACKUP_RESTORED  => ['COM_CSOVERRIDECHECKER_ACTIONS_STAT_RESTORED', 'text-success'],
-    ActionLogHelper::ACTION_FIX_REFUSED      => ['COM_CSOVERRIDECHECKER_ACTIONS_STAT_FIX_REFUSED', 'text-danger'],
-    ActionLogHelper::ACTION_RESTORE_REFUSED  => ['COM_CSOVERRIDECHECKER_ACTIONS_STAT_RESTORE_REFUSED', 'text-danger'],
+    // -emphasis colours switch with Atum's dark mode; plain text-success
+    // and text-danger measured 3.28:1 and 4.07:1 on the dark cards.
+    ActionLogHelper::ACTION_FIX_APPLIED      => ['COM_CSOVERRIDECHECKER_ACTIONS_STAT_FIX_APPLIED', 'text-success-emphasis'],
+    ActionLogHelper::ACTION_BACKUP_RESTORED  => ['COM_CSOVERRIDECHECKER_ACTIONS_STAT_RESTORED', 'text-success-emphasis'],
+    ActionLogHelper::ACTION_FIX_REFUSED      => ['COM_CSOVERRIDECHECKER_ACTIONS_STAT_FIX_REFUSED', 'text-danger-emphasis'],
+    ActionLogHelper::ACTION_RESTORE_REFUSED  => ['COM_CSOVERRIDECHECKER_ACTIONS_STAT_RESTORE_REFUSED', 'text-danger-emphasis'],
     ActionLogHelper::ACTION_AUTO_SCAN_RUN    => ['COM_CSOVERRIDECHECKER_ACTIONS_STAT_SCANS', ''],
 ] as $action => [$label, $tone]) {
     $cards[] = [
@@ -219,6 +221,7 @@ $badgeClass = static function (string $action): string {
                 <?php endif; ?>
             </div>
         <?php else : ?>
+            <div class="table-responsive">
             <table class="table">
                 <thead>
                     <tr>
@@ -278,6 +281,7 @@ $badgeClass = static function (string $action): string {
                     <?php endforeach; ?>
                 </tbody>
             </table>
+            </div>
         <?php endif; ?>
     </div>
 
@@ -307,7 +311,7 @@ $badgeClass = static function (string $action): string {
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?php echo $this->escape(Text::_('JCLOSE')); ?>"></button>
                 </div>
                 <div class="modal-body">
-                    <p><?php echo $this->escape(Text::plural('COM_CSOVERRIDECHECKER_ACTIONS_CLEAR_ALL_BODY', (int) $this->stats['total'])); ?></p>
+                    <p><?php echo $this->escape(Text::plural('COM_CSOVERRIDECHECKER_ACTIONS_CLEAR_ALL_BODY', $this->clearable)); ?></p>
                     <p class="small text-body-secondary mb-0"><?php echo $this->escape(Text::_('COM_CSOVERRIDECHECKER_ACTIONS_CLEAR_ALL_NOTE')); ?></p>
                 </div>
                 <div class="modal-footer">
