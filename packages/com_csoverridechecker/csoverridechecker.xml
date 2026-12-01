@@ -77,6 +77,10 @@
             <language tag="cs-CZ">cs-CZ/com_csoverridechecker.sys.ini</language>
             <language tag="sv-SE">sv-SE/com_csoverridechecker.ini</language>
             <language tag="sv-SE">sv-SE/com_csoverridechecker.sys.ini</language>
+            <language tag="nb-NO">nb-NO/com_csoverridechecker.ini</language>
+            <language tag="nb-NO">nb-NO/com_csoverridechecker.sys.ini</language>
+            <language tag="nn-NO">nn-NO/com_csoverridechecker.ini</language>
+            <language tag="nn-NO">nn-NO/com_csoverridechecker.sys.ini</language>
         </languages>
     </administration>
 
@@ -101,6 +105,8 @@
             <language tag="el-GR">el-GR/com_csoverridechecker.ini</language>
             <language tag="cs-CZ">cs-CZ/com_csoverridechecker.ini</language>
             <language tag="sv-SE">sv-SE/com_csoverridechecker.ini</language>
+            <language tag="nb-NO">nb-NO/com_csoverridechecker.ini</language>
+            <language tag="nn-NO">nn-NO/com_csoverridechecker.ini</language>
         </languages>
     </api>
 

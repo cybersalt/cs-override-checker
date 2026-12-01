@@ -51,5 +51,9 @@
         <language tag="cs-CZ">language/cs-CZ/plg_webservices_csoverridechecker.sys.ini</language>
         <language tag="sv-SE">language/sv-SE/plg_webservices_csoverridechecker.ini</language>
         <language tag="sv-SE">language/sv-SE/plg_webservices_csoverridechecker.sys.ini</language>
+        <language tag="nb-NO">language/nb-NO/plg_webservices_csoverridechecker.ini</language>
+        <language tag="nb-NO">language/nb-NO/plg_webservices_csoverridechecker.sys.ini</language>
+        <language tag="nn-NO">language/nn-NO/plg_webservices_csoverridechecker.ini</language>
+        <language tag="nn-NO">language/nn-NO/plg_webservices_csoverridechecker.sys.ini</language>
     </languages>
 </extension>

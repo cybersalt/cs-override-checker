@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### 🚀 New
+
+- **The Action log is a full log viewer.** A row of counts at the top (all entries, last 24 hours, fixes applied, backups restored, fixes refused, restores refused, automated scans); each count opens the entries it counts. New buttons: **Refresh**, **Dump** (the filtered entries as plain text in a new tab, to paste into a support request), **Download CSV**, **Delete** (selected entries) and **Clear all** (asks first, in a dialog). Deleting or clearing writes one new entry saying who did it and how many entries went, so a cleared log never looks like nothing happened. Long details fold away and open as formatted JSON. Delete and Clear all need the write permission; the CSV marks cells that a spreadsheet would run as a formula.
+- **A filter for every column.** Sessions had no filters at all; it now has search, Name, Source, Summary and a Created date range. File backups adds a Saved date range, File path, Size range and Hash (paste the first characters shown in the list). The Action log adds a time range (last hour, 24 hours, 7 or 30 days, or from/to dates) and Details. Dates are read in your own time zone, and sorting keeps every filter.
+- **Shift-click to tick a range** of rows in Sessions, File backups and the Action log.
+- **Support details in Options.** A new **Support** tab holds the support email, page and name (Cybersalt's by default; a site that supports this for its own clients can put its own). Failure messages you can't fix from your side (a scan, restore, save or delete that failed, a token that couldn't be fetched) now end with *"If this keeps happening, please contact …"* with those details, and the Get help screen shows them.
+- **Translations for Norwegian (Bokmål and Nynorsk)**, so the package now ships in 17 languages, and the scheduled-task plugin is translated into all 17 (it was English only).
+
+### 🔧 Improvements
+
+- **Clearer install messages.** Installing or updating showed two boxes, one from the package and one from the component. There is now one message, followed by links to the Dashboard and the Setup guide and to support. The rename notice for sites coming from Cybersalt Template Integrity is a message with its Uninstall button as before.
+
+### 🐞 Fixes
+
+- **Dark mode:** the grey outlined buttons (Run automated scan without a key, and Show / Clear / Get a key next to the API key fields in Options) almost disappeared on Joomla's dark admin theme. They are solid now.
+
+### 📝 Docs
+
+- **README: the API auth note was wrong.** It said Joomla rejects `Authorization: Bearer`. Joomla's token plugin accepts it; what fails is a server that drops the `Authorization` header before PHP sees it. The README now says that, and still recommends `X-Joomla-Token`, which always gets through.
+
 ### 📦 Build
 
 - **Checks on every push.** A GitHub Actions workflow (from Joomla-Brain's CI template) lints every PHP file on PHP 8.1, 8.3 and 8.4 and every JavaScript file, and runs `tests/check.php`: every manifest, XML and JSON file parses, every file a manifest lists is in git with the right case, no byte order marks, and every translation has every English string with the same placeholders.

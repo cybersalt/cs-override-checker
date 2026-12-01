@@ -45,5 +45,7 @@
         <language tag="el-GR">el-GR/pkg_csoverridechecker.sys.ini</language>
         <language tag="cs-CZ">cs-CZ/pkg_csoverridechecker.sys.ini</language>
         <language tag="sv-SE">sv-SE/pkg_csoverridechecker.sys.ini</language>
+        <language tag="nb-NO">nb-NO/pkg_csoverridechecker.sys.ini</language>
+        <language tag="nn-NO">nn-NO/pkg_csoverridechecker.sys.ini</language>
     </languages>
 </extension>
