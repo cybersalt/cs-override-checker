@@ -18,10 +18,6 @@ Standards release: a full log viewer on the Action log, a filter for every colum
 
 - **Pre-release security review** of everything new in this release; findings fixed, including hardening of admin error messages and of who can remove Action log entries.
 
-### 🔒 Security
-
-- **Pre-release security review** of everything new in this release; findings fixed, including hardening of admin error messages and of who can remove Action log entries.
-
 ### 🔧 Improvements
 
 - **Clearer install messages.** Installing or updating showed two boxes, one from the package and one from the component. There is now one message, followed by links to the Dashboard and the Setup guide and to support. The rename notice for sites coming from Cybersalt Template Integrity is a message with its Uninstall button as before.
